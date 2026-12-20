@@ -1,0 +1,681 @@
+/* ==========================================================================
+   Project Pulse — dashboard stylesheet
+   Contract: docs/project-pulse-plan.md §3a
+   Owner: Designer. Do not edit from the Coder track.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Design tokens
+   All colour pairs below were checked for WCAG AA (≥ 4.5:1 for text).
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Surfaces & text */
+  --pp-bg: #f3f5f9;
+  --pp-bg-accent: #e4e9f3;
+  --pp-surface: #ffffff;
+  --pp-surface-raised: #ffffff;
+  --pp-border: #d9dfe9;
+  --pp-text: #1b2333;          /* 15.4:1 on surface */
+  --pp-text-muted: #5a6578;    /* 5.9:1 on surface, 5.3:1 on page bg */
+  --pp-accent: #2457c5;        /* brand / focus ring */
+  --pp-accent-soft: #e3ebfb;
+
+  /* Shadows */
+  --pp-shadow-sm: 0 1px 2px rgba(20, 30, 50, 0.06), 0 1px 1px rgba(20, 30, 50, 0.04);
+  --pp-shadow-md: 0 1px 2px rgba(20, 30, 50, 0.06), 0 8px 24px -12px rgba(20, 30, 50, 0.25);
+  --pp-shadow-lg: 0 2px 4px rgba(20, 30, 50, 0.08), 0 18px 36px -16px rgba(20, 30, 50, 0.35);
+
+  /* Status badge pairs (bg / text) */
+  --pp-status-on-track-bg: #dcf5e6;  --pp-status-on-track-fg: #0f6b3a;  /* 5.7:1 */
+  --pp-status-at-risk-bg: #fdf0d5;   --pp-status-at-risk-fg: #7a4a00;   /* 6.6:1 */
+  --pp-status-blocked-bg: #fde3e3;   --pp-status-blocked-fg: #a11d1d;   /* 6.4:1 */
+  --pp-status-done-bg: #e3e8f7;      --pp-status-done-fg: #2f3f8f;      /* 7.7:1 */
+  --pp-status-unknown-bg: #e9ecf1;   --pp-status-unknown-fg: #444c5c;   /* 7.3:1 */
+
+  /* Priority badge trios (bg / border / text) + card accent stripe */
+  --pp-priority-high-bg: #fff5f5;    --pp-priority-high-border: #e5a3a3;  --pp-priority-high-fg: #a11d1d;
+  --pp-priority-medium-bg: #fffaf0;  --pp-priority-medium-border: #e8c27a; --pp-priority-medium-fg: #7a4a00;
+  --pp-priority-low-bg: #ebf8f7;     --pp-priority-low-border: #8fd0cd;   --pp-priority-low-fg: #0f6462;
+  --pp-priority-unknown-bg: #f4f6f9; --pp-priority-unknown-border: #b8c0cc; --pp-priority-unknown-fg: #444c5c;
+
+  --pp-accent-high: #c92a2a;
+  --pp-accent-medium: #d97706;
+  --pp-accent-low: #138a86;
+  --pp-accent-unknown: #a3adbf;
+
+  /* Type scale (fluid, 16px base) */
+  --pp-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --pp-fs-xs: 0.75rem;      /* badges, dt labels */
+  --pp-fs-sm: 0.875rem;     /* owner, meta values */
+  --pp-fs-base: 1rem;       /* body, summary */
+  --pp-fs-lg: 1.1875rem;    /* card title */
+  --pp-fs-xl: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);  /* page title */
+  --pp-fs-stat: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+
+  /* Spacing & shape */
+  --pp-space-1: 0.25rem;
+  --pp-space-2: 0.5rem;
+  --pp-space-3: 0.75rem;
+  --pp-space-4: 1rem;
+  --pp-space-5: 1.5rem;
+  --pp-space-6: 2rem;
+  --pp-space-7: 3rem;
+  --pp-radius-sm: 0.5rem;
+  --pp-radius-md: 0.875rem;
+  --pp-radius-pill: 999px;
+
+  --pp-motion: 160ms ease;
+}
+
+/* --------------------------------------------------------------------------
+   2. Base / reset
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--pp-font);
+  font-size: var(--pp-fs-base);
+  line-height: 1.55;
+  color: var(--pp-text);
+  background-color: var(--pp-bg);
+  background-image:
+    radial-gradient(1200px 500px at 10% -10%, var(--pp-accent-soft) 0%, transparent 60%),
+    radial-gradient(900px 400px at 100% 0%, var(--pp-bg-accent) 0%, transparent 55%);
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden; /* belt-and-braces: never allow horizontal scroll at 320px */
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Global, visible keyboard focus — never rely on browser defaults alone */
+:focus-visible {
+  outline: 3px solid var(--pp-accent);
+  outline-offset: 2px;
+  border-radius: var(--pp-radius-sm);
+}
+
+a {
+  color: var(--pp-accent);
+  text-underline-offset: 0.15em;
+}
+
+/* --------------------------------------------------------------------------
+   3. Dashboard shell
+   -------------------------------------------------------------------------- */
+.dashboard {
+  width: 100%;
+  max-width: 76rem; /* ~1216px */
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) var(--pp-space-7);
+}
+
+.dashboard__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-2);
+  padding-bottom: var(--pp-space-5);
+  margin-bottom: var(--pp-space-5);
+  border-bottom: 1px solid var(--pp-border);
+}
+
+.dashboard__title {
+  font-size: var(--pp-fs-xl);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--pp-text);
+  overflow-wrap: anywhere;
+}
+
+/* Small "pulse" mark in front of the title — decorative, no text content */
+.dashboard__title::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  vertical-align: 0.05em;
+  border-radius: 50%;
+  background: var(--pp-accent);
+  box-shadow: 0 0 0 0.22em var(--pp-accent-soft);
+}
+
+.dashboard__subtitle {
+  max-width: 60ch;
+  font-size: 1.0625rem;
+  color: var(--pp-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   4. Optional stats strip
+   -------------------------------------------------------------------------- */
+.dashboard__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--pp-space-3);
+  margin-bottom: var(--pp-space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-1);
+  min-width: 0;
+  padding: var(--pp-space-4) var(--pp-space-5);
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.stat__value {
+  font-size: var(--pp-fs-stat);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-text);
+}
+
+.stat__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: var(--pp-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pp-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Per-status accent so each tile visually matches its badge (text label is still present). */
+.stat {
+  --pp-stat-accent: var(--pp-accent-unknown);
+}
+
+.stat[data-status="on-track"] { --pp-stat-accent: var(--pp-status-on-track-fg); }
+.stat[data-status="at-risk"]  { --pp-stat-accent: var(--pp-status-at-risk-fg); }
+.stat[data-status="blocked"]  { --pp-stat-accent: var(--pp-status-blocked-fg); }
+.stat[data-status="done"]     { --pp-stat-accent: var(--pp-status-done-fg); }
+
+.stat__label::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--pp-stat-accent);
+}
+
+/* --------------------------------------------------------------------------
+   5. Loading / error / empty message
+   -------------------------------------------------------------------------- */
+.dashboard__message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pp-space-3);
+  margin-bottom: var(--pp-space-5);
+  padding: var(--pp-space-4) var(--pp-space-5);
+  font-size: var(--pp-fs-base);
+  color: var(--pp-text);
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-left: 5px solid var(--pp-accent);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-sm);
+  overflow-wrap: anywhere;
+}
+
+/* If the script empties the message once data has loaded, collapse the panel. */
+.dashboard__message:empty {
+  display: none;
+}
+
+.dashboard__message--error {
+  color: var(--pp-status-blocked-fg);
+  background: var(--pp-status-blocked-bg);
+  border-color: var(--pp-priority-high-border);
+  border-left-color: var(--pp-accent-high);
+  font-weight: 500;
+}
+
+.dashboard__message--error strong,
+.dashboard__message--error b {
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   6. Project grid
+   -------------------------------------------------------------------------- */
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--pp-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-grid > li {
+  display: flex;   /* lets the card stretch to equal height within a row */
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   7. Project card
+   -------------------------------------------------------------------------- */
+.project-card {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--pp-space-3);
+  min-width: 0;
+  width: 100%;
+  padding: var(--pp-space-5);
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-left: 5px solid var(--pp-accent-unknown);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-md);
+  transition:
+    transform var(--pp-motion),
+    box-shadow var(--pp-motion),
+    border-color var(--pp-motion);
+}
+
+.project-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--pp-shadow-lg);
+}
+
+.project-card:focus-within {
+  box-shadow: var(--pp-shadow-lg);
+}
+
+/* Priority accent stripe (left border) — reinforced by the text badge, never colour alone */
+.project-card[data-priority="high"]   { border-left-color: var(--pp-accent-high); }
+.project-card[data-priority="medium"] { border-left-color: var(--pp-accent-medium); }
+.project-card[data-priority="low"]    { border-left-color: var(--pp-accent-low); }
+
+/* "Done" projects sit back slightly so active work stands out */
+.project-card[data-status="done"] {
+  background: linear-gradient(0deg, rgba(47, 63, 143, 0.03), rgba(47, 63, 143, 0.03)), var(--pp-surface);
+}
+
+.project-card__title {
+  font-size: var(--pp-fs-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--pp-text);
+  overflow-wrap: anywhere;
+}
+
+.project-card__owner {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-2);
+  margin-top: calc(-1 * var(--pp-space-2));
+  font-size: var(--pp-fs-sm);
+  color: var(--pp-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Small person glyph built in CSS so the Coder doesn't need an icon asset */
+.project-card__owner::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 35%, currentColor 0 28%, transparent 30%),
+    radial-gradient(ellipse at 50% 100%, currentColor 0 48%, transparent 50%);
+  opacity: 0.7;
+}
+
+.project-card__summary {
+  font-size: var(--pp-fs-base);
+  line-height: 1.55;
+  color: var(--pp-text);
+  overflow-wrap: anywhere;
+}
+
+/* Definition list: label column + value column, tidy on all widths */
+.project-card__meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--pp-space-4);
+  row-gap: var(--pp-space-2);
+  align-items: baseline;
+  margin-top: auto; /* pins the details to the bottom of equal-height cards */
+  padding-top: var(--pp-space-4);
+  border-top: 1px solid var(--pp-border);
+  font-size: var(--pp-fs-sm);
+}
+
+/* index.html appends <dt>/<dd> as direct children of the <dl> (no <div> wrappers),
+   so the two-column grid above maps 1:1 onto label / value with no extra rules. */
+.project-card__meta dt {
+  font-size: var(--pp-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pp-text-muted);
+  white-space: nowrap;
+}
+
+.project-card__meta dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--pp-text);
+  overflow-wrap: anywhere;
+}
+
+/* On the narrowest screens stack label over value so long labels never squeeze values */
+@media (max-width: 22.5rem) { /* 360px */
+  .project-card__meta {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--pp-space-1);
+  }
+
+  .project-card__meta dt {
+    white-space: normal;
+  }
+
+  .project-card__meta dd + dt {
+    margin-top: var(--pp-space-3);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Badges — always text + colour, never colour alone
+   -------------------------------------------------------------------------- */
+.status-badge,
+.priority-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+  padding: 0.2em 0.7em;
+  font-size: var(--pp-fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-radius: var(--pp-radius-pill);
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
+}
+
+/* Status: solid tinted chip with a leading dot (shape cue in addition to colour) */
+.status-badge::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-badge--on-track {
+  color: var(--pp-status-on-track-fg);
+  background: var(--pp-status-on-track-bg);
+}
+
+.status-badge--at-risk {
+  color: var(--pp-status-at-risk-fg);
+  background: var(--pp-status-at-risk-bg);
+}
+
+.status-badge--blocked {
+  color: var(--pp-status-blocked-fg);
+  background: var(--pp-status-blocked-bg);
+}
+
+.status-badge--done {
+  color: var(--pp-status-done-fg);
+  background: var(--pp-status-done-bg);
+}
+
+.status-badge--unknown {
+  color: var(--pp-status-unknown-fg);
+  background: var(--pp-status-unknown-bg);
+  text-transform: none; /* show the raw token exactly as supplied */
+  letter-spacing: 0;
+}
+
+/* Priority: outlined chip — visually distinct from status chips at a glance */
+.priority-badge--high {
+  color: var(--pp-priority-high-fg);
+  background: var(--pp-priority-high-bg);
+  border-color: var(--pp-priority-high-border);
+}
+
+.priority-badge--medium {
+  color: var(--pp-priority-medium-fg);
+  background: var(--pp-priority-medium-bg);
+  border-color: var(--pp-priority-medium-border);
+}
+
+.priority-badge--low {
+  color: var(--pp-priority-low-fg);
+  background: var(--pp-priority-low-bg);
+  border-color: var(--pp-priority-low-border);
+}
+
+.priority-badge--unknown {
+  color: var(--pp-priority-unknown-fg);
+  background: var(--pp-priority-unknown-bg);
+  border-color: var(--pp-priority-unknown-border);
+  border-style: dashed;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Unknown tokens can be arbitrary strings — let them wrap rather than overflow */
+.status-badge--unknown,
+.priority-badge--unknown {
+  white-space: normal;
+}
+
+/* --------------------------------------------------------------------------
+   9. Utilities
+   -------------------------------------------------------------------------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 37.5rem) { /* 600px: single column, tighter rhythm */
+  .project-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pp-space-4);
+  }
+
+  .project-card {
+    padding: var(--pp-space-4) var(--pp-space-4) var(--pp-space-4) calc(var(--pp-space-4) + 0.125rem);
+  }
+
+  .dashboard__header {
+    padding-bottom: var(--pp-space-4);
+    margin-bottom: var(--pp-space-4);
+  }
+
+  .dashboard__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pp-space-2);
+    margin-bottom: var(--pp-space-5);
+  }
+
+  .stat {
+    padding: var(--pp-space-3) var(--pp-space-4);
+  }
+}
+
+@media (min-width: 64rem) { /* 1024px+: a little more breathing room between cards */
+  .project-grid {
+    gap: var(--pp-space-6);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. Dark mode (all badge/text pairs re-checked ≥ 7:1)
+   -------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --pp-bg: #0f1420;
+    --pp-bg-accent: #16203a;
+    --pp-surface: #1a2130;
+    --pp-surface-raised: #202839;
+    --pp-border: #2d3647;
+    --pp-text: #e6eaf2;        /* 14.6:1 on surface */
+    --pp-text-muted: #a3adbf;  /* 7.1:1 on surface */
+    --pp-accent: #8ab4ff;
+    --pp-accent-soft: #1c2a4d;
+
+    --pp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --pp-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.7);
+    --pp-shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.45), 0 20px 40px -16px rgba(0, 0, 0, 0.8);
+
+    --pp-status-on-track-bg: #123b26;  --pp-status-on-track-fg: #8fe3b0;  /* 8.2:1 */
+    --pp-status-at-risk-bg: #4a3206;   --pp-status-at-risk-fg: #fbd27a;   /* 8.3:1 */
+    --pp-status-blocked-bg: #4d1414;   --pp-status-blocked-fg: #ffa8a8;   /* 8.0:1 */
+    --pp-status-done-bg: #232c5c;      --pp-status-done-fg: #b4c0ff;      /* 7.5:1 */
+    --pp-status-unknown-bg: #2e3442;   --pp-status-unknown-fg: #c4cad6;   /* 8.9:1 */
+
+    --pp-priority-high-bg: rgba(255, 168, 168, 0.08);   --pp-priority-high-border: #8c3a3a;   --pp-priority-high-fg: #ffa8a8;
+    --pp-priority-medium-bg: rgba(251, 210, 122, 0.08); --pp-priority-medium-border: #8a6420; --pp-priority-medium-fg: #fbd27a;
+    --pp-priority-low-bg: rgba(127, 214, 210, 0.08);    --pp-priority-low-border: #2f6f6c;    --pp-priority-low-fg: #7fd6d2;
+    --pp-priority-unknown-bg: rgba(196, 202, 214, 0.06); --pp-priority-unknown-border: #58627a; --pp-priority-unknown-fg: #c4cad6;
+
+    --pp-accent-high: #f06565;
+    --pp-accent-medium: #f3a73a;
+    --pp-accent-low: #3fc1bb;
+    --pp-accent-unknown: #58627a;
+  }
+
+  .project-card[data-status="done"] {
+    background: linear-gradient(0deg, rgba(180, 192, 255, 0.04), rgba(180, 192, 255, 0.04)), var(--pp-surface);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   12. Reduced motion — remove all movement and transitions
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+
+  .project-card:hover {
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   13. Forced colours (Windows High Contrast) — backgrounds are stripped, so
+   give chips, tiles and the priority stripe a system-colour border instead.
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .project-card,
+  .stat,
+  .dashboard__message {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .project-card {
+    border-left-width: 5px;
+  }
+
+  .status-badge,
+  .priority-badge {
+    border: 1px solid CanvasText;
+  }
+
+  .status-badge::before,
+  .stat__label::before,
+  .dashboard__title::before {
+    background: CanvasText;
+  }
+
+  .dashboard__message--error {
+    border-color: Mark;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   14. Print — flat, readable, one column
+   -------------------------------------------------------------------------- */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .project-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .project-card,
+  .stat,
+  .dashboard__message {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

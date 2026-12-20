@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard">
+    <header class="dashboard__header">
+      <h1 class="dashboard__title">Project Pulse</h1>
+      <p class="dashboard__subtitle">A quick view of every team project: who owns it, where it stands, and what happened most recently.</p>
+    </header>
+
+    <div class="dashboard__stats" id="dashboard-stats" role="group" aria-label="Project counts by status" hidden></div>
+
+    <p class="dashboard__message" id="dashboard-message" role="status" aria-live="polite">Loading projects…</p>
+
+    <ul class="project-grid" id="project-grid"></ul>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var DATA_URL = "project-data.json";
+      var NOT_SET = "Not set";
+
+      var STATUS_LABELS = {
+        "on-track": "On track",
+        "at-risk": "At risk",
+        "blocked": "Blocked",
+        "done": "Done"
+      };
+
+      var PRIORITY_LABELS = {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      };
+
+      var STATUS_ORDER = ["on-track", "at-risk", "blocked", "done"];
+
+      var messageEl = document.getElementById("dashboard-message");
+      var statsEl = document.getElementById("dashboard-stats");
+      var gridEl = document.getElementById("project-grid");
+
+      function showMessage(text, isError) {
+        messageEl.textContent = text;
+        messageEl.hidden = false;
+        if (isError) {
+          messageEl.classList.add("dashboard__message--error");
+        } else {
+          messageEl.classList.remove("dashboard__message--error");
+        }
+      }
+
+      function hideMessage() {
+        messageEl.textContent = "";
+        messageEl.hidden = true;
+        messageEl.classList.remove("dashboard__message--error");
+      }
+
+      function showError(detail) {
+        var text = "Could not load project data (" + detail + "). " +
+          "Use the \"Run Project Pulse Dashboard\" launch configuration from Run and Debug. " +
+          "Opening index.html directly via file:// blocks fetch, so the data cannot load.";
+        showMessage(text, true);
+      }
+
+      // Returns a trimmed string, or an empty string when the value is missing or not a string.
+      function asText(value) {
+        if (typeof value === "string") {
+          return value.trim();
+        }
+        if (typeof value === "number" || typeof value === "boolean") {
+          return String(value);
+        }
+        return "";
+      }
+
+      // Normalizes a status/priority token: lower-case, trimmed, or "" when missing.
+      function normalizeToken(value) {
+        return asText(value).toLowerCase();
+      }
+
+      function createElement(tagName, className, text) {
+        var el = document.createElement(tagName);
+        if (className) {
+          el.className = className;
+        }
+        if (typeof text === "string") {
+          el.textContent = text;
+        }
+        return el;
+      }
+
+      // Builds a badge span. Known tokens get their display label; unknown tokens show the raw text
+      // with the --unknown modifier; missing tokens show "Not set".
+      function createBadge(baseClass, rawValue, labels) {
+        var token = normalizeToken(rawValue);
+        var label;
+        var modifier;
+
+        if (token === "") {
+          label = NOT_SET;
+          modifier = "unknown";
+        } else if (Object.prototype.hasOwnProperty.call(labels, token)) {
+          label = labels[token];
+          modifier = token;
+        } else {
+          label = asText(rawValue);
+          modifier = "unknown";
+        }
+
+        return createElement("span", baseClass + " " + baseClass + "--" + modifier, label);
+      }
+
+      function appendMetaRow(dl, term, valueNode) {
+        var dt = createElement("dt", null, term);
+        var dd = createElement("dd");
+        if (typeof valueNode === "string") {
+          dd.textContent = valueNode;
+        } else {
+          dd.appendChild(valueNode);
+        }
+        dl.appendChild(dt);
+        dl.appendChild(dd);
+      }
+
+      function createProjectCard(project) {
+        var name = asText(project.name) || NOT_SET;
+        var owner = asText(project.owner) || NOT_SET;
+        var summary = asText(project.summary);
+        var recentActivity = asText(project.recentActivity) || NOT_SET;
+        var statusToken = normalizeToken(project.status);
+        var priorityToken = normalizeToken(project.priority);
+
+        var item = document.createElement("li");
+        var card = createElement("article", "project-card");
+        card.setAttribute("data-status", statusToken || "unknown");
+        card.setAttribute("data-priority", priorityToken || "unknown");
+
+        card.appendChild(createElement("h2", "project-card__title", name));
+        card.appendChild(createElement("p", "project-card__owner", "Owner: " + owner));
+
+        if (summary !== "") {
+          card.appendChild(createElement("p", "project-card__summary", summary));
+        }
+
+        var meta = createElement("dl", "project-card__meta");
+        appendMetaRow(meta, "Status", createBadge("status-badge", project.status, STATUS_LABELS));
+        appendMetaRow(meta, "Recent activity", recentActivity);
+        appendMetaRow(meta, "Priority", createBadge("priority-badge", project.priority, PRIORITY_LABELS));
+        card.appendChild(meta);
+
+        item.appendChild(card);
+        return item;
+      }
+
+      function renderStats(projects) {
+        var counts = {};
+        STATUS_ORDER.forEach(function (token) {
+          counts[token] = 0;
+        });
+
+        projects.forEach(function (project) {
+          var token = normalizeToken(project && project.status);
+          if (Object.prototype.hasOwnProperty.call(counts, token)) {
+            counts[token] += 1;
+          }
+        });
+
+        while (statsEl.firstChild) {
+          statsEl.removeChild(statsEl.firstChild);
+        }
+
+        STATUS_ORDER.forEach(function (token) {
+          var stat = createElement("div", "stat");
+          stat.setAttribute("data-status", token);
+          stat.appendChild(createElement("span", "stat__value", String(counts[token])));
+          stat.appendChild(createElement("span", "stat__label", STATUS_LABELS[token]));
+          statsEl.appendChild(stat);
+        });
+
+        statsEl.hidden = false;
+      }
+
+      function renderProjects(projects) {
+        while (gridEl.firstChild) {
+          gridEl.removeChild(gridEl.firstChild);
+        }
+
+        if (projects.length === 0) {
+          statsEl.hidden = true;
+          showMessage("No projects to show yet. Add entries to project-data.json to see them here.", false);
+          return;
+        }
+
+        var fragment = document.createDocumentFragment();
+        projects.forEach(function (project) {
+          var safeProject = (project && typeof project === "object") ? project : {};
+          fragment.appendChild(createProjectCard(safeProject));
+        });
+        gridEl.appendChild(fragment);
+
+        renderStats(projects);
+        hideMessage();
+      }
+
+      function loadProjects() {
+        showMessage("Loading projects…", false);
+
+        fetch(DATA_URL)
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error("HTTP " + response.status + " for " + DATA_URL);
+            }
+            return response.text();
+          })
+          .then(function (bodyText) {
+            var data;
+            try {
+              data = JSON.parse(bodyText);
+            } catch (parseError) {
+              throw new Error(DATA_URL + " is not valid JSON");
+            }
+
+            if (!data || typeof data !== "object" || !Array.isArray(data.projects)) {
+              throw new Error(DATA_URL + " must contain a \"projects\" array");
+            }
+
+            renderProjects(data.projects);
+          })
+          .catch(function (error) {
+            var detail = (error && error.message) ? error.message : "unknown error";
+            showError(detail);
+          });
+      }
+
+      if (typeof window.fetch !== "function") {
+        showError("this browser does not support fetch");
+      } else {
+        loadProjects();
+      }
+    })();
+  </script>
+</body>
+</html>

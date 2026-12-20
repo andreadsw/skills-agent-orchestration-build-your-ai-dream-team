@@ -1,0 +1,44 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Onboarding Guide",
+      "owner": "Mona Lisa",
+      "status": "on-track",
+      "recentActivity": "2026-12-17 — Merged onboarding docs and first-issue checklist",
+      "priority": "high",
+      "summary": "A step-by-step guide that gets new contributors from fork to first merged pull request. Good first task: review the troubleshooting section."
+    },
+    {
+      "name": "Pulse API Gateway",
+      "owner": "Hubot",
+      "status": "at-risk",
+      "recentActivity": "2026-12-15 — Rate-limit regression found in staging; fix under review",
+      "priority": "high",
+      "summary": "Single entry point for dashboard data sources. Needs reviewers familiar with request throttling and caching."
+    },
+    {
+      "name": "Mobile Notifications",
+      "owner": "Octocat",
+      "status": "blocked",
+      "recentActivity": "2026-12-12 — Waiting on push-certificate renewal from the platform team",
+      "priority": "medium",
+      "summary": "Push alerts for status changes on watched projects. Blocked until the signing certificate is renewed."
+    },
+    {
+      "name": "Design System Refresh",
+      "owner": "Mona Lisa",
+      "status": "on-track",
+      "recentActivity": "2026-12-18 — Published updated badge and card components",
+      "priority": "medium",
+      "summary": "Shared tokens and components for every team dashboard. Contributors can help by auditing contrast on the new palette."
+    },
+    {
+      "name": "Legacy Report Export",
+      "owner": "Spectacular Spectacles",
+      "status": "done",
+      "recentActivity": "2026-12-10 — Shipped CSV export and closed remaining issues",
+      "priority": "low",
+      "summary": "One-click CSV export for quarterly reports. Complete; only maintenance fixes are expected."
+    }
+  ]
+}
